@@ -1,6 +1,6 @@
 # Intent: Clock, a QOS desktop app: runtime clock and stopwatch.
 # Owns: the clock model, its keys and its view.
-# Contract: init, update and view for the QOS Desktop SDK (`qos/desktop`).
+# Contract: init, update and view for the QOS Desktop SDK (`qos/desktop`, `qos/ui`).
 #
 # Built with `qos build` against the installed SDK only: no QOS checkout,
 # no internal modules. The clock is the runtime's seconds, fetched on Tick.
@@ -8,10 +8,17 @@
 # R refreshes the clock now.
 
 D = use "qos/desktop".
+UI = use "qos/ui".
 
-init = ({time = 0, swOn = False, swStart = 0, swAcc = 0, laps = Nil, token = 1, busy = True, failed = ""},
+init = ({time = 0, swOn = False, swStart = 0, swAcc = 0, laps = Nil, token = 1, busy = True, failed = "",
+         w = 960, h = 530, focused = True, down = False, capture = 0 - 1, wheel = 0, scroll = 0,
+         dragY = 0, dragScroll = 0, dragged = False},
         [D.Fetch 1 D.Clock]).
 
+update (D.Resize w h) m = (UI.resize w h m, Nil).
+update (D.Focus active) m = (UI.focus active m, Nil).
+update D.Cancel m = (UI.focus m.focused m, Nil).
+update D.Tick m | not m.focused = (m, Nil).
 update D.Tick m = fetch m.
 update (D.Key k) m | k == D.keyR = fetch m.
 update (D.Key k) m | k == D.keySpace =
@@ -28,8 +35,8 @@ update other m = (m, Nil).
 
 view viewport m =
   stopwatch = "{if m.swOn then "stopwatch " else "stopwatch paused "}{hms (elapsed m)}";
-  (D.text viewport (hms m.time) "SPACE start/stop   L lap   BACKSPACE reset   R refresh"
-     (stopwatch :: m.laps), Nil, status m).
+  (UI.display viewport "Clock" "QOS runtime time: hours, minutes and seconds since boot"
+     (hms m.time) stopwatch m.laps "SPACE START/STOP   L LAP   BKSP RESET   R REFRESH", Nil, status m).
 
 # ---- Helpers ----
 
