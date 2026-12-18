@@ -1,0 +1,14 @@
+manifest = 2
+
+[app]
+id = "clock"
+name = "Clock"
+version = "1.0.0"
+kind = "desktop"
+
+[build]
+entry = "src/clock.fpr"
+target = "qos-portable"
+
+[sdk]
+version = "0.7.0"

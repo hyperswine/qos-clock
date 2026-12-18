@@ -1,0 +1,45 @@
+# Intent: Clock, a QOS desktop app: runtime clock and stopwatch.
+# Owns: the clock model, its keys and its view.
+# Contract: init, update and view for the QOS Desktop SDK (`qos/desktop`).
+#
+# Built with `qos build` against the installed SDK only: no QOS checkout,
+# no internal modules. The clock is the runtime's seconds, fetched on Tick.
+# SPACE starts and stops the stopwatch, L takes a lap, BACKSPACE resets,
+# R refreshes the clock now.
+
+D = use "qos/desktop".
+
+init = ({time = 0, swOn = False, swStart = 0, swAcc = 0, laps = Nil, token = 1, busy = True, failed = ""},
+        [D.Fetch 1 D.Clock]).
+
+update D.Tick m = fetch m.
+update (D.Key k) m | k == D.keyR = fetch m.
+update (D.Key k) m | k == D.keySpace =
+  ({m | swOn = not m.swOn, swStart = m.time, swAcc = (if m.swOn then elapsed m else m.swAcc)}, Nil).
+update (D.Key k) m | k == D.keyBackspace = ({m | swOn = False, swAcc = 0, laps = Nil}, Nil).
+update (D.Key k) m | k == D.keyL =
+  if m.swOn or m.swAcc > 0 then ({m | laps = take 6 ("lap {1 + count m.laps}   {hms (elapsed m)}" :: m.laps)}, Nil) else (m, Nil).
+update (D.Arrived token result) m = if token != m.token or not m.busy then (m, Nil) else
+  case result of
+    Ok (D.Time seconds) -> ({m | time = seconds, busy = False, failed = ""}, Nil)
+  | Err why -> ({m | busy = False, failed = why}, Nil)
+  | other -> ({m | busy = False, failed = "invalid clock result"}, Nil).
+update other m = (m, Nil).
+
+view viewport m =
+  stopwatch = "{if m.swOn then "stopwatch " else "stopwatch paused "}{hms (elapsed m)}";
+  (D.text viewport (hms m.time) "SPACE start/stop   L lap   BACKSPACE reset   R refresh"
+     (stopwatch :: m.laps), Nil, status m).
+
+# ---- Helpers ----
+
+status m = if m.failed == "" then (if m.busy then "Reading the clock" else "Ready") else "Clock error: {m.failed}".
+fetch m = if m.busy then (m, Nil) else
+  ({m | token = m.token + 1, busy = True}, [D.Fetch (m.token + 1) D.Clock]).
+elapsed m = if m.swOn then m.swAcc + m.time - m.swStart else m.swAcc.
+count : (xs : List a | measure xs) -> Int .
+count xs = case xs of Nil -> 0 | _ :: r -> 1 + count r.
+take : (n : Int | measure n) -> List a -> List a .
+take n xs = if n <= 0 then Nil else (case xs of Nil -> Nil | x :: r -> x :: take (n - 1) r).
+pad2 n = if n < 10 then "0{n}" else "{n}".
+hms t = "{t / 3600}:{pad2 (t / 60 % 60)}:{pad2 (t % 60)}".
