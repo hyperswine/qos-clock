@@ -3,7 +3,7 @@ manifest = 2
 [app]
 id = "clock"
 name = "Clock"
-version = "1.0.0"
+version = "1.0.1"
 kind = "desktop"
 
 [build]
@@ -11,4 +11,4 @@ entry = "src/clock.fpr"
 target = "qos-portable"
 
 [sdk]
-version = "0.9.0"
+version = "0.9.5"
