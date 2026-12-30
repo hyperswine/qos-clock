@@ -15,3 +15,7 @@ qos run data/test.disk
 
 Keys: SPACE starts and stops the stopwatch, L takes a lap, BACKSPACE resets,
 R reads the clock now.
+
+## Scripting
+
+Scripts around this project (build, test, release and other tooling) are written in [Sol](https://github.com/hyperswine/fprisc), the scripting language of the FP-RISC toolchain, and run with `sol script.sol`. Write new scripts in Sol only: no new Bash or Python scripts.
